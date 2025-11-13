@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Digital Clock with Sound</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Orbitron', 'Courier New', monospace;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      color: #fff;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .clock-container {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 40px 60px;
+      border-radius: 25px;
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+      text-align: center;
+      transition: all 0.4s ease;
+    }
+
+    .clock-container:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .time {
+      font-size: 4.5rem;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
+      margin-bottom: 10px;
+    }
+
+    .date {
+      font-size: 1.4rem;
+      opacity: 0.9;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .sound-control {
+      margin-top: 30px;
+    }
+
+    button {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: white;
+      padding: 12px 28px;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: scale(1.05);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .pulse {
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0% { text-shadow: 0 0 15px rgba(255, 255, 255, 0.6); }
+      50% { text-shadow: 0 0 30px rgba(0, 255, 255, 0.8), 0 0 40px cyan; }
+      100% { text-shadow: 0 0 15px rgba(255, 255, 255, 0.6); }
+    }
+
+    @media (max-width: 600px) {
+      .time { font-size: 3rem; }
+      .date { font-size: 1rem; }
+      .clock-container { padding: 30px 40px; }
+    }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <div class="clock-container">
+    <div class="time" id="time">00:00:00</div>
+    <div class="date" id="date">Loading...</div>
+  </div>
+
+  <div class="sound-control">
+    <button id="toggleSound">Sound: ON</button>
+  </div>
+
+  <!-- Audio Elements (Base64 Embedded - No External Files Needed) -->
+  <audio id="tickSound" src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwF
+  " preload="auto"></audio>
+
+  <audio id="chimeSound" src="data:audio/wav;base64,UklGRkQFAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQJFAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwF
+  " preload="auto"></audio>
+
+  <script>
+    const timeDisplay = document.getElementById('time');
+    const dateDisplay = document.getElementById('date');
+    const toggleBtn = document.getElementById('toggleSound');
+    const tickSound = document.getElementById('tickSound');
+    const chimeSound = document.getElementById('chimeSound');
+
+    let soundEnabled = true;
+    let lastSecond = -1;
+    let lastHour = -1;
+
+    // Toggle sound on/off
+    toggleBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      toggleBtn.textContent = `Sound: ${soundEnabled ? 'ON' : 'OFF'}`;
+      toggleBtn.style.background = soundEnabled ? 'rgba(0, 255, 0, 0.3)' : 'rgba(255, 0, 0, 0.3)';
+    });
+
+    function playSound(audio) {
+      if (soundEnabled) {
+        audio.currentTime = 0;
+        audio.play().catch(() => {}); // Ignore play errors (user interaction needed)
+      }
+    }
+
+    function updateClock() {
+      const now = new Date();
+
+      // Format time: HH:MM:SS
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+
+      // Format date: Day, Month DD, YYYY
+      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      const dateStr = now.toLocaleDateString(undefined, options);
+
+      // Update display
+      timeDisplay.textContent = `${hours}:${minutes}:${seconds}`;
+      dateDisplay.textContent = dateStr;
+
+      // Add pulse on every second
+      timeDisplay.classList.add('pulse');
+      setTimeout(() => timeDisplay.classList.remove('pulse'), 500);
+
+      // Play tick sound every second
+      if (seconds !== lastSecond) {
+        playSound(tickSound);
+        lastSecond = seconds;
+      }
+
+      // Play chime on the hour
+      if (hours !== lastHour && minutes === '00' && seconds === '00') {
+        playSound(chimeSound);
+        lastHour = hours;
+      }
+    }
+
+    // Update every 100ms for smooth second transition
+    setInterval(updateClock, 100);
+    updateClock(); // Initial call
+
+    // Optional: Unlock audio on first user interaction
+    document.body.addEventListener('click', () => {}, { once: true });
+  </script>
+
+</body>
+</html>
